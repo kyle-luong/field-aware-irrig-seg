@@ -1,0 +1,54 @@
+# Single source of truth for all field-aware-irrig-seg experiments.
+# CLI: --data, --model, --input, --loss pick a key from each table below.
+# Hyperparams live under `defaults`; override on the CLI with --lr / --epochs / --batch-size.
+
+defaults:
+  seed: 42
+  num_classes: 4                          # 0=non-irrig, 1=flood, 2=sprinkler, 3=drip
+  data_root: /project/biocomplexity/gza5dr/irrigation_dataset
+  out_root:  /sfs/gpfs/tardis/home/auj7tx/agaid/field-aware-irrig-seg/results
+  ckpt_root: /scratch/auj7tx/field-aware-irrig-seg-checkpoints
+
+  val_frac: 0.1
+  max_epochs: 30
+  batch_size: 16
+  num_workers: 4
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  precision: 16-mixed
+  early_stopping_patience: 6
+  monitor: val_iou_macro
+  monitor_mode: max
+  augment: true
+  pretrained: true
+
+inputs:
+  rgb:             {mode: rgb,             in_channels: 3}
+  rgb_vi:          {mode: rgb_vi,          in_channels: 13}
+  rgb_time:        {mode: rgb_time,        in_channels: 9}
+  rgb_vi_time:     {mode: rgb_vi_time,     in_channels: 19}    # RGB(s3,s4,s5) + VIs(s4)
+  rgb_fb:          {mode: rgb_fb,          in_channels: 4}     # RGB + binary field mask
+  rgb_fi:          {mode: rgb_fi,          in_channels: 6}     # RGB + binary + boundary + distance
+  rgb_vi_time_fb:  {mode: rgb_vi_time_fb,  in_channels: 20}    # RGB+VI+Time + binary
+  rgb_vi_time_fi:  {mode: rgb_vi_time_fi,  in_channels: 22}    # RGB+VI+Time + binary + boundary + distance
+
+models:
+  deeplabv3plus: {arch: deeplabv3plus, encoder: resnet50}
+  segformer:     {arch: segformer,     encoder: mit_b2}
+  swinv2:        {arch: upernet,       encoder: tu-swinv2_base_window8_256}
+
+losses:
+  ce:      {ce_weight: 1.0, dice_weight: 0.0}
+  dice:    {ce_weight: 0.0, dice_weight: 1.0}
+  dice_ce: {ce_weight: 0.5, dice_weight: 0.5}
+
+splits:
+  utah_to_co:
+    train_state: Utah
+    test_states: [Colorado_All]
+  co_to_utah:
+    train_state: Colorado_All              # use the prebuilt union directory
+    test_states: [Utah]
+  combined:
+    train_state: Combined                   # Utah + Colorado_All
+    test_states: []                         # tf2 inference handled by infer.py

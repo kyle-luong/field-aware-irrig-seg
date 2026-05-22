@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+slurm_outputs/
+checkpoints/
+results/
+results_summary.csv
+*.swp
+.ipynb_checkpoints/
